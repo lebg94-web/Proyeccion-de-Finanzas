@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Simulador Finanzas 2027</title>
+  <meta name="description" content="Simulador interactivo de aguinaldo, fondo de ahorro, prima vacacional y cascada de rendimientos 2026-2027." />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Simulador 2027" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png" />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --card-2: #1e293b;
+      --border: #263244;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent-a: #38bdf8;
+      --accent-b: #10b981;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: env(safe-area-inset-top, 12px) 14px calc(env(safe-area-inset-bottom, 20px) + 24px);
+      line-height: 1.4;
+    }
+    .container { max-width: 680px; margin: 0 auto; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0 14px;
+    }
+    h1 { font-size: 1.2rem; margin: 0; font-weight: 700; letter-spacing: -0.01em; }
+    .subtitle { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:active { transform: scale(0.98); }
+    button.primary { background: var(--accent-b); border-color: var(--accent-b); color: #042f2e; }
+    button.pill { padding: 6px 11px; border-radius: 999px; font-size: 0.78rem; }
+    button.pill.active { background: var(--accent-a); border-color: var(--accent-a); color: #082f49; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 480px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .kpi-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+    .kpi-val { font-size: 1.22rem; font-weight: 800; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
+    .c-a { color: var(--accent-a); }
+    .c-b { color: var(--accent-b); }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .card-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      margin: 0 0 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .chart-wrap { width: 100%; overflow: hidden; }
+    svg { width: 100%; height: auto; display: block; }
+    .legend {
+      display: flex;
+      gap: 14px;
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+    .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 480px) {
+      .field-grid { grid-template-columns: 1fr; }
+    }
+    .field {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+    }
+    .field-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .field label { font-size: 0.76rem; color: var(--muted); font-weight: 600; }
+    .field input[type="number"] {
+      width: 112px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .field input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent-b);
+      margin: 2px 0 0;
+    }
+    .meta-note {
+      font-size: 0.73rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+    .table-wrap { overflow-x: auto; margin-top: 6px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+      font-variant-numeric: tabular-nums;
+    }
+    th, td {
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+      white-space: nowrap;
+    }
+    th:first-child, td:first-child { text-align: left; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.72rem; }
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #10b981;
+      color: #042f2e;
+      font-weight: 700;
+      font-size: 0.8rem;
+      padding: 8px 14px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 50;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Simulador Finanzas 2027</h1>
+        <div class="subtitle">LFT / LISR 2026 · Cascada Plata Ultra + Revolut/Openbank</div>
+      </div>
+      <div class="btn-row">
+        <button id="btnPin" class="primary" title="Guarda los sueldos actuales como base de reinicio">Fijar base</button>
+        <button id="btnReset" title="Vuelve a la última base fijada">Reestablecer</button>
+      </div>
+    </header>
+
+    <!-- Horizonte rápido -->
+    <div class="card" style="padding: 10px 14px;">
+      <div class="card-title" style="margin-bottom: 8px;">
+        <span>Horizonte: <strong id="lblMonths">12 meses</strong> (<span id="lblEndDate">Dic 2027</span>)</span>
+        <div class="btn-row">
+          <button class="pill" data-m="6">6m</button>
+          <button class="pill" data-m="8">8m</button>
+          <button class="pill" data-m="10">10m</button>
+          <button class="pill active" data-m="12">12m</button>
+        </div>
+      </div>
+      <input id="monthsRange" type="range" min="1" max="24" step="1" value="12" style="width:100%; accent-color:#38bdf8;" />
+    </div>
+
+    <!-- KPIs -->
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Escenario A (<span id="kpiLabelA">$45,596</span>)</div>
+        <div class="kpi-val c-a" id="kpiValA">$246,268.42</div>
+        <div class="kpi-sub" id="kpiSubA">Interés: +$15,369.57</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Escenario B (<span id="kpiLabelB">$60,000</span>)</div>
+        <div class="kpi-val c-b" id="kpiValB">$286,184.20</div>
+        <div class="kpi-sub" id="kpiSubB">Interés: +$18,177.42</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Ventaja Escenario B</div>
+        <div class="kpi-val" id="kpiDiff">+$39,915.78</div>
+        <div class="kpi-sub" id="kpiSubDiff">Diferencia acumulada</div>
+      </div>
+    </div>
+
+    <!-- Gráfica SVG nativa -->
+    <div class="card">
+      <div class="card-title">
+        <span>Proyección de Crecimiento (MXN)</span>
+        <span style="font-size:0.74rem; color:var(--muted);">Toca o desliza</span>
+      </div>
+      <div class="chart-wrap">
+        <svg id="chartSvg" viewBox="0 0 640 250" preserveAspectRatio="none"></svg>
+      </div>
+      <div class="legend">
+        <span><i class="dot" style="background:var(--accent-a);"></i>Escenario A</span>
+        <span><i class="dot" style="background:var(--accent-b);"></i>Escenario B</span>
+      </div>
+    </div>
+
+    <!-- Sueldos brutos y prestaciones -->
+    <div class="card">
+      <div class="card-title">
+        <span>1. Sueldos Brutos y Cálculo Fiscal 2026</span>
+      </div>
+      <div class="field-grid">
+        <div class="field">
+          <div class="field-top">
+            <label for="salA">Sueldo Bruto A</label>
+            <input id="salA" type="number" step="100" value="45596.42" />
+          </div>
+          <input id="salARange" type="range" min="25000" max="120000" step="500" value="45596.42" />
+          <div class="meta-note" id="fiscalInfoA">Aguinaldo neto: $32,126.29 · Prima vac. neta: $13,781.52</div>
+        </div>
+        <div class="field">
+          <div class="field-top">
+            <label for="salB">Sueldo Bruto B</label>
+            <input id="salB" type="number" step="500" value="60000" />
+          </div>
+          <input id="salBRange" type="range" min="25000" max="150000" step="500" value="60000" />
+          <div class="meta-note" id="fiscalInfoB">Aguinaldo neto: $41,187.84 · Prima vac. neta: $16,627.89</div>
+        </div>
+      </div>
+      <div class="field-grid" style="margin-top:10px;">
+        <div class="field">
+          <div class="field-top">
+            <label for="diasAguinaldo">Días Aguinaldo</label>
+            <input id="diasAguinaldo" type="number" min="15" max="60" step="1" value="27" />
+          </div>
+        </div>
+        <div class="field">
+          <div class="field-top">
+            <label for="diasVac">Días Vacaciones (50%)</label>
+            <input id="diasVac" type="number" min="12" max="40" step="1" value="23" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Flujos iniciales y ahorro mensual -->
+    <div class="card">
+      <div class="card-title">
+        <span>2. Flujo Inicial (Dic 2026) y Ahorro Mensual</span>
+      </div>
+      <div class="field-grid">
+        <div class="field">
+          <div class="field-top">
+            <label for="fondoDic26">Fondo Ahorro Dic 2026</label>
+            <input id="fondoDic26" type="number" step="100" value="55663.68" />
+          </div>
+        </div>
+        <div class="field">
+          <div class="field-top">
+            <label for="deudas">Pago de Deudas (Dic)</label>
+            <input id="deudas" type="number" step="500" value="30000" />
+          </div>
+        </div>
+        <div class="field">
+          <div class="field-top">
+            <label for="pmtA">Tu Ahorro Mensual A</label>
+            <input id="pmtA" type="number" step="100" value="3000" />
+          </div>
+          <input id="pmtARange" type="range" min="0" max="20000" step="100" value="3000" />
+        </div>
+        <div class="field">
+          <div class="field-top">
+            <label for="pmtB">Tu Ahorro Mensual B</label>
+            <input id="pmtB" type="number" step="100" value="5100" />
+          </div>
+          <input id="pmtBRange" type="range" min="0" max="25000" step="100" value="5100" />
+        </div>
+        <div class="field">
+          <div class="field-top">
+            <label for="pmtEsposa">Ahorro Mensual Esposa</label>
+            <input id="pmtEsposa" type="number" step="250" value="1000" />
+          </div>
+          <input id="pmtEsposaRange" type="range" min="0" max="15000" step="250" value="1000" />
+        </div>
+        <div class="field">
+          <div class="field-top">
+            <label for="rBase">Tasa Anual Base (%)</label>
+            <input id="rBase" type="number" step="0.5" value="13" />
+          </div>
+          <input id="rBaseRange" type="range" min="4" max="18" step="0.5" value="13" />
+        </div>
+        <div class="field">
+          <div class="field-top">
+            <label for="capPlata">Bono Plata Ultra (Mes 1)</label>
+            <input id="capPlata" type="number" step="1000" value="54000" />
+          </div>
+        </div>
+        <div class="field">
+          <div class="field-top">
+            <label for="rPlata">Tasa Plata Mes 1 (%)</label>
+            <input id="rPlata" type="number" step="1" value="27" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Entradas extraordinarias condicionales -->
+    <div class="card">
+      <div class="card-title">
+        <span>3. Ingresos Extraordinarios 2027 (Condicionales por Mes)</span>
+      </div>
+      <div class="meta-note" style="margin-bottom:10px; margin-top:-4px;">
+        Solo se suman si el horizonte seleccionado alcanza o supera el mes indicado.
+      </div>
+      <div class="field-grid">
+        <div class="field">
+          <div class="field-top">
+            <label for="fondoJun">Fondo Junio (Mes 6)</label>
+            <input id="fondoJun" type="number" step="100" value="55663.68" />
+          </div>
+          <div class="field-top" style="margin-bottom:0;">
+            <label for="mesFondoJun">Mes de pago</label>
+            <input id="mesFondoJun" type="number" min="1" max="24" value="6" />
+          </div>
+        </div>
+        <div class="field">
+          <div class="field-top">
+            <label for="fondoDic27">Fondo Fin de Año (Mes 12)</label>
+            <input id="fondoDic27" type="number" step="100" value="55663.68" />
+          </div>
+          <div class="field-top" style="margin-bottom:0;">
+            <label for="mesFondoDic">Mes de pago</label>
+            <input id="mesFondoDic" type="number" min="1" max="24" value="12" />
+          </div>
+        </div>
+        <div class="field">
+          <div class="field-top">
+            <label for="mesPv">Mes Prima Vacacional</label>
+            <input id="mesPv" type="number" min="1" max="24" value="10" />
+          </div>
+          <div class="meta-note">Usa el cálculo neto automático según sueldo.</div>
+        </div>
+        <div class="field">
+          <div class="field-top">
+            <label for="utilidades">Utilidades PTU (Mes 5)</label>
+            <input id="utilidades" type="number" step="500" value="0" />
+          </div>
+          <div class="field-top" style="margin-bottom:0;">
+            <label for="mesPtu">Mes de pago</label>
+            <input id="mesPtu" type="number" min="1" max="24" value="5" />
+          </div>
+        </div>
+        <div class="field">
+          <div class="field-top">
+            <label for="devolucion">Devolución SAT (Mes 5)</label>
+            <input id="devolucion" type="number" step="500" value="0" />
+          </div>
+          <div class="field-top" style="margin-bottom:0;">
+            <label for="mesSat">Mes de pago</label>
+            <input id="mesSat" type="number" min="1" max="24" value="5" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabla mes a mes -->
+    <div class="card">
+      <div class="card-title">
+        <span>4. Desglose Mes a Mes</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Mes</th>
+              <th>Escenario A</th>
+              <th>Escenario B</th>
+              <th>Diferencia</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">Base actualizada</div>
+
+  <script>
+    const STORAGE_KEY = "sim_finanzas_2027_state_v2";
+    const PIN_KEY = "sim_finanzas_2027_pinned_v2";
+
+    const DEFAULT_STATE = {
+      months: 12,
+      salA: 45596.42,
+      salB: 60000,
+      diasAguinaldo: 27,
+      diasVac: 23,
+      fondoDic26: 55663.68,
+      deudas: 30000,
+      pmtA: 3000,
+      pmtB: 5100,
+      pmtEsposa: 1000,
+      rBase: 13,
+      capPlata: 54000,
+      rPlata: 27,
+      fondoJun: 55663.68,
+      mesFondoJun: 6,
+      fondoDic27: 55663.68,
+      mesFondoDic: 12,
+      mesPv: 10,
+      utilidades: 0,
+      mesPtu: 5,
+      devolucion: 0,
+      mesSat: 5
+    };
+
+    const MONTH_NAMES = ["Dic 26","Ene 27","Feb 27","Mar 27","Abr 27","May 27","Jun 27","Jul 27","Ago 27","Sep 27","Oct 27","Nov 27","Dic 27","Ene 28","Feb 28","Mar 28","Abr 28","May 28","Jun 28","Jul 28","Ago 28","Sep 28","Oct 28","Nov 28","Dic 28"];
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2000);
+    }
+
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? { ...fallback, ...JSON.parse(raw) } : { ...fallback };
+      } catch (e) {
+        return { ...fallback };
+      }
+    }
+
+    function saveJSON(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+      } catch (e) {}
+    }
+
+    let pinnedBase = loadJSON(PIN_KEY, DEFAULT_STATE);
+    let state = loadJSON(STORAGE_KEY, pinnedBase);
+
+    // Tarifa mensual ISR 2026 (Art. 96 LISR)
+    function isrMensual2026(ingreso) {
+      const brackets = [
+        [0.01, 844.59, 0.00, 0.0192],
+        [844.60, 7168.51, 16.22, 0.0640],
+        [7168.52, 12598.02, 420.95, 0.1088],
+        [12598.03, 14644.64, 1011.68, 0.1600],
+        [14644.65, 17533.64, 1339.14, 0.1792],
+        [17533.65, 35362.83, 1856.84, 0.2136],
+        [35362.84, 55736.68, 5665.16, 0.2352],
+        [55736.69, 106410.50, 10457.09, 0.3000],
+        [106410.51, 141880.66, 25659.23, 0.3200],
+        [141880.67, 425641.99, 37009.69, 0.3400],
+        [425642.00, Infinity, 133488.54, 0.3500]
+      ];
+      for (const [limInf, limSup, cuotaFija, pct] of brackets) {
+        if (ingreso >= limInf && ingreso <= limSup) {
+          return cuotaFija + (ingreso - limInf) * pct;
+        }
+      }
+      return 0;
+    }
+
+    // Cálculo Art. 174 RLISR con UMA 2026 ($117.31)
+    function calcPrestacionesNetas(salMensual, diasAg, diasVac) {
+      const uma = 117.31;
+      const sd = salMensual / 30;
+
+      // Aguinaldo (exento 30 UMAs)
+      const agBruto = sd * diasAg;
+      const agGrav = Math.max(0, agBruto - 30 * uma);
+      let agIsr = 0;
+      if (agGrav > 0) {
+        const agMes = (agGrav / 365) * 30.4;
+        const diff = isrMensual2026(salMensual + agMes) - isrMensual2026(salMensual);
+        const tasaEf = diff / agMes;
+        agIsr = agGrav * tasaEf;
+      }
+      const agNeto = agBruto - agIsr;
+
+      // Prima vacacional al 50% (exento 15 UMAs)
+      const pvBruta = sd * diasVac * 0.5;
+      const pvGrav = Math.max(0, pvBruta - 15 * uma);
+      let pvIsr = 0;
+      if (pvGrav > 0) {
+        const pvMes = (pvGrav / 365) * 30.4;
+        const diff = isrMensual2026(salMensual + pvMes) - isrMensual2026(salMensual);
+        const tasaEf = diff / pvMes;
+        pvIsr = pvGrav * tasaEf;
+      }
+      const pvNeta = pvBruta - pvIsr;
+
+      return { agNeto, pvNeta };
+    }
+
+    function fmtMXN(n) {
+      return "$" + n.toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function fmtShort(n) {
+      if (Math.abs(n) >= 1000) return "$" + (n / 1000).toFixed(0) + "k";
+      return "$" + n.toFixed(0);
+    }
+
+    function simulate() {
+      const fA = calcPrestacionesNetas(state.salA, state.diasAguinaldo, state.diasVac);
+      const fB = calcPrestacionesNetas(state.salB, state.diasAguinaldo, state.diasVac);
+
+      document.getElementById("fiscalInfoA").textContent =
+        `Aguinaldo neto: ${fmtMXN(fA.agNeto)} · Prima vac. neta: ${fmtMXN(fA.pvNeta)}`;
+      document.getElementById("fiscalInfoB").textContent =
+        `Aguinaldo neto: ${fmtMXN(fB.agNeto)} · Prima vac. neta: ${fmtMXN(fB.pvNeta)}`;
+
+      const initA = Math.max(0, fA.agNeto + state.fondoDic26 - state.deudas);
+      const initB = Math.max(0, fB.agNeto + state.fondoDic26 - state.deudas);
+
+      const rM = state.rBase / 100 / 12;
+      const bonusM1 = state.capPlata * ((state.rPlata - state.rBase) / 100 / 12);
+
+      const seriesA = [];
+      const seriesB = [];
+      let balA = initA;
+      let balB = initB;
+      let contribA = initA;
+      let contribB = initB;
+
+      seriesA.push(balA);
+      seriesB.push(balB);
+
+      for (let m = 1; m <= state.months; m++) {
+        const extraA =
+          (m === state.mesFondoJun ? state.fondoJun : 0) +
+          (m === state.mesFondoDic ? state.fondoDic27 : 0) +
+          (m === state.mesPv ? fA.pvNeta : 0) +
+          (m === state.mesPtu ? state.utilidades : 0) +
+          (m === state.mesSat ? state.devolucion : 0);
+
+        const extraB =
+          (m === state.mesFondoJun ? state.fondoJun : 0) +
+          (m === state.mesFondoDic ? state.fondoDic27 : 0) +
+          (m === state.mesPv ? fB.pvNeta : 0) +
+          (m === state.mesPtu ? state.utilidades : 0) +
+          (m === state.mesSat ? state.devolucion : 0);
+
+        const m1Boost = m === 1 ? bonusM1 : 0;
+
+        balA = balA * (1 + rM) + state.pmtA + state.pmtEsposa + m1Boost + extraA;
+        balB = balB * (1 + rM) + state.pmtB + state.pmtEsposa + m1Boost + extraB;
+
+        contribA += state.pmtA + state.pmtEsposa + extraA;
+        contribB += state.pmtB + state.pmtEsposa + extraB;
+
+        seriesA.push(balA);
+        seriesB.push(balB);
+      }
+
+      const endA = seriesA[seriesA.length - 1];
+      const endB = seriesB[seriesB.length - 1];
+      const intA = endA - contribA;
+      const intB = endB - contribB;
+
+      document.getElementById("lblMonths").textContent = `${state.months} ${state.months === 1 ? "mes" : "meses"}`;
+      document.getElementById("lblEndDate").textContent = MONTH_NAMES[state.months] || `Mes ${state.months}`;
+      document.getElementById("kpiLabelA").textContent = fmtShort(state.salA);
+      document.getElementById("kpiLabelB").textContent = fmtShort(state.salB);
+      document.getElementById("kpiValA").textContent = fmtMXN(endA);
+      document.getElementById("kpiSubA").textContent = `Interés: +${fmtMXN(intA)}`;
+      document.getElementById("kpiValB").textContent = fmtMXN(endB);
+      document.getElementById("kpiSubB").textContent = `Interés: +${fmtMXN(intB)}`;
+      document.getElementById("kpiDiff").textContent = `+${fmtMXN(endB - endA)}`;
+
+      renderChart(seriesA, seriesB);
+      renderTable(seriesA, seriesB);
+    }
+
+    function renderChart(sA, sB) {
+      const svg = document.getElementById("chartSvg");
+      const W = 640, H = 250;
+      const padL = 62, padR = 16, padT = 18, padB = 30;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const allVals = [...sA, ...sB];
+      const minV = Math.min(...allVals) * 0.92;
+      const maxV = Math.max(...allVals) * 1.04 || 100000;
+      const n = sA.length - 1;
+
+      const xPos = (i) => padL + (n === 0 ? plotW / 2 : (i / n) * plotW);
+      const yPos = (v) => padT + plotH - ((v - minV) / (maxV - minV || 1)) * plotH;
+
+      let gridHtml = "";
+      for (let g = 0; g <= 4; g++) {
+        const val = minV + ((maxV - minV) * g) / 4;
+        const y = yPos(val);
+        gridHtml += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#263244" stroke-dasharray="3,3" />`;
+        gridHtml += `<text x="${padL - 8}" y="${y + 4}" fill="#94a3b8" font-size="11" text-anchor="end">${fmtShort(val)}</text>`;
+      }
+
+      const stepX = n <= 6 ? 1 : n <= 12 ? 2 : 4;
+      for (let i = 0; i <= n; i += stepX) {
+        const x = xPos(i);
+        gridHtml += `<text x="${x}" y="${H - 8}" fill="#94a3b8" font-size="11" text-anchor="middle">${MONTH_NAMES[i] || "M" + i}</text>`;
+      }
+
+      const pathA = sA.map((v, i) => `${i === 0 ? "M" : "L"}${xPos(i).toFixed(1)},${yPos(v).toFixed(1)}`).join(" ");
+      const pathB = sB.map((v, i) => `${i === 0 ? "M" : "L"}${xPos(i).toFixed(1)},${yPos(v).toFixed(1)}`).join(" ");
+      const areaB = `${pathB} L${xPos(n).toFixed(1)},${(padT + plotH).toFixed(1)} L${xPos(0).toFixed(1)},${(padT + plotH).toFixed(1)} Z`;
+
+      let dotsHtml = "";
+      for (let i = 0; i <= n; i++) {
+        dotsHtml += `<circle cx="${xPos(i).toFixed(1)}" cy="${yPos(sA[i]).toFixed(1)}" r="3.5" fill="#38bdf8" />`;
+        dotsHtml += `<circle cx="${xPos(i).toFixed(1)}" cy="${yPos(sB[i]).toFixed(1)}" r="3.5" fill="#10b981" />`;
+      }
+
+      svg.innerHTML = `
+        <defs>
+          <linearGradient id="gradB" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#10b981" stop-opacity="0.28"/>
+            <stop offset="100%" stop-color="#10b981" stop-opacity="0.0"/>
+          </linearGradient>
+        </defs>
+        ${gridHtml}
+        <path d="${areaB}" fill="url(#gradB)" />
+        <path d="${pathA}" fill="none" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round" />
+        <path d="${pathB}" fill="none" stroke="#10b981" stroke-width="2.8" stroke-linecap="round" />
+        ${dotsHtml}
+      `;
+    }
+
+    function renderTable(sA, sB) {
+      const tbody = document.getElementById("tableBody");
+      tbody.innerHTML = sA.map((vA, i) => {
+        const vB = sB[i];
+        return `<tr>
+          <td>${MONTH_NAMES[i] || "Mes " + i}</td>
+          <td class="c-a">${fmtMXN(vA)}</td>
+          <td class="c-b">${fmtMXN(vB)}</td>
+          <td>+${fmtMXN(vB - vA)}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    function syncInputsFromState() {
+      const keys = Object.keys(DEFAULT_STATE);
+      for (const k of keys) {
+        const el = document.getElementById(k);
+        if (el) el.value = state[k];
+      }
+      document.getElementById("monthsRange").value = state.months;
+      document.getElementById("salARange").value = state.salA;
+      document.getElementById("salBRange").value = state.salB;
+      document.getElementById("pmtARange").value = state.pmtA;
+      document.getElementById("pmtBRange").value = state.pmtB;
+      document.getElementById("pmtEsposaRange").value = state.pmtEsposa;
+      document.getElementById("rBaseRange").value = state.rBase;
+
+      document.querySelectorAll(".pill[data-m]").forEach(btn => {
+        btn.classList.toggle("active", Number(btn.dataset.m) === state.months);
+      });
+    }
+
+    function bindPair(numId, rangeId, key, pinOnSalaryChange = false) {
+      const numEl = document.getElementById(numId);
+      const rngEl = rangeId ? document.getElementById(rangeId) : null;
+
+      numEl.addEventListener("input", () => {
+        const val = parseFloat(numEl.value);
+        if (!isNaN(val)) {
+          state[key] = val;
+          if (rngEl) rngEl.value = val;
+          if (pinOnSalaryChange) {
+            pinnedBase[key] = val;
+            saveJSON(PIN_KEY, pinnedBase);
+          }
+          saveJSON(STORAGE_KEY, state);
+          simulate();
+        }
+      });
+
+      if (rngEl) {
+        rngEl.addEventListener("input", () => {
+          const val = parseFloat(rngEl.value);
+          state[key] = val;
+          numEl.value = val;
+          if (pinOnSalaryChange) {
+            pinnedBase[key] = val;
+            saveJSON(PIN_KEY, pinnedBase);
+          }
+          saveJSON(STORAGE_KEY, state);
+          simulate();
+        });
+      }
+    }
+
+    bindPair("salA", "salARange", "salA", true);
+    bindPair("salB", "salBRange", "salB", true);
+    bindPair("diasAguinaldo", null, "diasAguinaldo");
+    bindPair("diasVac", null, "diasVac");
+    bindPair("fondoDic26", null, "fondoDic26");
+    bindPair("deudas", null, "deudas");
+    bindPair("pmtA", "pmtARange", "pmtA");
+    bindPair("pmtB", "pmtBRange", "pmtB");
+    bindPair("pmtEsposa", "pmtEsposaRange", "pmtEsposa");
+    bindPair("rBase", "rBaseRange", "rBase");
+    bindPair("capPlata", null, "capPlata");
+    bindPair("rPlata", null, "rPlata");
+    bindPair("fondoJun", null, "fondoJun");
+    bindPair("mesFondoJun", null, "mesFondoJun");
+    bindPair("fondoDic27", null, "fondoDic27");
+    bindPair("mesFondoDic", null, "mesFondoDic");
+    bindPair("mesPv", null, "mesPv");
+    bindPair("utilidades", null, "utilidades");
+    bindPair("mesPtu", null, "mesPtu");
+    bindPair("devolucion", null, "devolucion");
+    bindPair("mesSat", null, "mesSat");
+
+    const monthsRange = document.getElementById("monthsRange");
+    monthsRange.addEventListener("input", () => {
+      state.months = parseInt(monthsRange.value, 10);
+      document.querySelectorAll(".pill[data-m]").forEach(btn => {
+        btn.classList.toggle("active", Number(btn.dataset.m) === state.months);
+      });
+      saveJSON(STORAGE_KEY, state);
+      simulate();
+    });
+
+    document.querySelectorAll(".pill[data-m]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.months = Number(btn.dataset.m);
+        monthsRange.value = state.months;
+        document.querySelectorAll(".pill[data-m]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        saveJSON(STORAGE_KEY, state);
+        simulate();
+      });
+    });
+
+    document.getElementById("btnPin").addEventListener("click", () => {
+      pinnedBase = { ...state };
+      saveJSON(PIN_KEY, pinnedBase);
+      showToast("Base fijada correctamente");
+    });
+
+    document.getElementById("btnReset").addEventListener("click", () => {
+      state = { ...pinnedBase };
+      saveJSON(STORAGE_KEY, state);
+      syncInputsFromState();
+      simulate();
+      showToast("Restaurado a la última base fijada");
+    });
+
+    syncInputsFromState();
+    simulate();
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
